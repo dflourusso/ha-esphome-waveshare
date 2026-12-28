@@ -1,0 +1,6 @@
+packages:
+  core: !include dfltech-waveshare-8di-8ro.yaml
+
+# Local bench overlay. Network stays Ethernet; there is no Wi-Fi on this target.
+logger:
+  level: DEBUG

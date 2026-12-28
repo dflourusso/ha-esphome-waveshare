@@ -1,0 +1,29 @@
+packages:
+  core: !include dfltech-waveshare-8di-8ro.yaml
+
+esphome:
+  project:
+    name: dflourusso.dfltech-waveshare-8di-8ro
+    version: dev # Replaced by the release workflow with the workflow_dispatch version
+
+http_request:
+
+ota:
+  - platform: http_request
+    id: ota_http_request
+
+update:
+  - platform: http_request
+    id: firmware_update
+    name: Firmware
+    device_class: firmware
+    source: https://dflourusso.github.io/ha-esphome-waveshare/firmware/manifest.json
+
+# Manual manifest check from the HA device page. Does not install firmware.
+button:
+  - platform: template
+    name: Check for Updates
+    entity_category: diagnostic
+    on_press:
+      - update.check:
+          id: firmware_update

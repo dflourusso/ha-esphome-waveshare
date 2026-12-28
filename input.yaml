@@ -1,0 +1,14 @@
+# One isolated dry-contact input. Include via packages with vars:
+#   input (string "1"…"8"), pin (e.g. GPIO4)
+# Dry contact closes DIx to DGND. Leave the input COM terminal unused.
+
+binary_sensor:
+  - platform: gpio
+    id: di_${input}
+    name: "DI ${input}"
+    pin:
+      number: ${pin}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 10ms

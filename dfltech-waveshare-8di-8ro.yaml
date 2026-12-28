@@ -1,0 +1,257 @@
+esphome:
+  name: dfltech-8di-8ro
+  friendly_name: DFLTech Waveshare 8DI-8RO
+  name_add_mac_suffix: true
+  min_version: 2026.8.0
+  on_boot:
+    then:
+      - pcf85063.read_time:
+          id: pcf85063_time
+
+# Waveshare ESP32-S3-POE-ETH-8DI-8RO / ESP32-S3-ETH-8DI-8RO
+# ESP32-S3-WROOM-1U-N16R8: 16 MB flash, 8 MB octal PSRAM
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+# USB-C is the native USB serial port on this ESP32-S3.
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+
+# No baked-in key. Home Assistant 2026.8+ provisions a unique key on adoption.
+api:
+  encryption:
+  actions:
+    - action: rtttl_play
+      variables:
+        song_str: string
+      then:
+        - rtttl.play:
+            rtttl: !lambda "return song_str;"
+
+ota:
+  - platform: esphome
+    id: ota_esphome
+
+# Ethernet only. Wi-Fi and Ethernet are not used together on this target.
+ethernet:
+  type: W5500
+  clk_pin: GPIO15
+  mosi_pin: GPIO13
+  miso_pin: GPIO14
+  cs_pin: GPIO16
+  interrupt_pin: GPIO12
+
+i2c:
+  sda: GPIO42
+  scl: GPIO41
+  scan: false
+  frequency: 100kHz
+  id: i2cbus
+
+pca9554:
+  - id: tca9554_hub
+    device: TCA9554
+    address: 0x20
+
+# RS485 header is wired for later Modbus devices. No slaves in this firmware.
+uart:
+  - id: modbus_uart
+    tx_pin: GPIO17
+    rx_pin: GPIO18
+    baud_rate: 38400
+    stop_bits: 1
+    data_bits: 8
+    parity: EVEN
+
+time:
+  - platform: homeassistant
+    id: homeassistant_time
+    on_time_sync:
+      then:
+        - pcf85063.write_time:
+            id: pcf85063_time
+  - platform: pcf85063
+    id: pcf85063_time
+    update_interval: never
+
+packages:
+  relay_1: !include
+    file: relay.yaml
+    vars:
+      relay: "1"
+      pin: "0"
+  relay_2: !include
+    file: relay.yaml
+    vars:
+      relay: "2"
+      pin: "1"
+  relay_3: !include
+    file: relay.yaml
+    vars:
+      relay: "3"
+      pin: "2"
+  relay_4: !include
+    file: relay.yaml
+    vars:
+      relay: "4"
+      pin: "3"
+  relay_5: !include
+    file: relay.yaml
+    vars:
+      relay: "5"
+      pin: "4"
+  relay_6: !include
+    file: relay.yaml
+    vars:
+      relay: "6"
+      pin: "5"
+  relay_7: !include
+    file: relay.yaml
+    vars:
+      relay: "7"
+      pin: "6"
+  relay_8: !include
+    file: relay.yaml
+    vars:
+      relay: "8"
+      pin: "7"
+  input_1: !include
+    file: input.yaml
+    vars:
+      input: "1"
+      pin: GPIO4
+  input_2: !include
+    file: input.yaml
+    vars:
+      input: "2"
+      pin: GPIO5
+  input_3: !include
+    file: input.yaml
+    vars:
+      input: "3"
+      pin: GPIO6
+  input_4: !include
+    file: input.yaml
+    vars:
+      input: "4"
+      pin: GPIO7
+  input_5: !include
+    file: input.yaml
+    vars:
+      input: "5"
+      pin: GPIO8
+  input_6: !include
+    file: input.yaml
+    vars:
+      input: "6"
+      pin: GPIO9
+  input_7: !include
+    file: input.yaml
+    vars:
+      input: "7"
+      pin: GPIO10
+  input_8: !include
+    file: input.yaml
+    vars:
+      input: "8"
+      pin: GPIO11
+
+output:
+  - platform: ledc
+    pin:
+      number: GPIO46
+      ignore_strapping_warning: true
+    id: buzzer
+
+rtttl:
+  output: buzzer
+  id: rtttl_buzzer
+  gain: 30%
+
+light:
+  - platform: esp32_rmt_led_strip
+    channel_colors: RGB
+    chipset: WS2812
+    pin: GPIO38
+    num_leds: 1
+    name: RGB LED
+    id: rgb_led
+
+button:
+  - platform: restart
+    name: Restart
+    id: restart_button
+    entity_category: config
+
+  - platform: safe_mode
+    name: Safe Mode
+    entity_category: config
+
+  - platform: factory_reset
+    id: factory_reset_button
+    name: Factory Reset
+    entity_category: config
+
+binary_sensor:
+  - platform: status
+    name: Status
+
+  # BOOT (GPIO0): hold 10 s for factory reset. Short press does nothing.
+  - platform: gpio
+    id: boot_button
+    internal: true
+    pin:
+      number: GPIO0
+      ignore_strapping_warning: true
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    on_click:
+      - min_length: 10s
+        max_length: 20s
+        then:
+          - button.press: factory_reset_button
+
+debug:
+  update_interval: 60s
+
+sensor:
+  - platform: uptime
+    name: Uptime
+    entity_category: diagnostic
+
+  - platform: internal_temperature
+    name: Internal Temperature
+    update_interval: 60s
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: ethernet_info
+    ip_address:
+      name: IP Address
+      entity_category: diagnostic
+    dns_address:
+      name: DNS Address
+      entity_category: diagnostic
+    mac_address:
+      name: MAC Address
+      entity_category: diagnostic
+
+  - platform: version
+    name: ESPHome Version
+    hide_timestamp: true
+    entity_category: diagnostic
+
+  - platform: debug
+    reset_reason:
+      name: Reset Reason
+      entity_category: diagnostic

@@ -1,0 +1,14 @@
+# One relay on the TCA9554/PCA9554 expander. Include via packages with vars:
+#   relay (string "1"…"8"), pin (expander pin 0…7)
+
+switch:
+  - platform: gpio
+    name: "Relay ${relay}"
+    id: relay_${relay}
+    restore_mode: ALWAYS_OFF
+    pin:
+      pca9554: tca9554_hub
+      number: ${pin}
+      mode:
+        output: true
+      inverted: false
