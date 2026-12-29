@@ -1,14 +1,77 @@
 # One relay on the TCA9554/PCA9554 expander. Include via packages with vars:
 #   relay (string "1"…"8"), pin (expander pin 0…7)
+# Relay ${relay} Power-on: Always Off starts off; Restore returns the last state.
+# Last state is always saved so Restore still works after a mode change.
+
+globals:
+  - id: relay_${relay}_last_on
+    type: bool
+    restore_value: true
+    initial_value: "false"
+  - id: relay_${relay}_boot_done
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+select:
+  - platform: template
+    id: relay_${relay}_power_on
+    name: "Relay ${relay} Power-on"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - Always Off
+      - Restore
+    initial_option: Always Off
 
 switch:
   - platform: gpio
     name: "Relay ${relay}"
     id: relay_${relay}
-    restore_mode: ALWAYS_OFF
+    restore_mode: DISABLED
     pin:
       pca9554: tca9554_hub
       number: ${pin}
       mode:
         output: true
       inverted: false
+    on_turn_on:
+      - if:
+          condition:
+            lambda: "return id(relay_${relay}_boot_done);"
+          then:
+            - globals.set:
+                id: relay_${relay}_last_on
+                value: "true"
+            - lambda: global_preferences->sync();
+    on_turn_off:
+      - if:
+          condition:
+            lambda: "return id(relay_${relay}_boot_done);"
+          then:
+            - globals.set:
+                id: relay_${relay}_last_on
+                value: "false"
+            - lambda: global_preferences->sync();
+
+esphome:
+  on_boot:
+    priority: 600
+    then:
+      - if:
+          condition:
+            select.is:
+              id: relay_${relay}_power_on
+              options: Restore
+          then:
+            - if:
+                condition:
+                  lambda: "return id(relay_${relay}_last_on);"
+                then:
+                  - switch.turn_on: relay_${relay}
+                else:
+                  - switch.turn_off: relay_${relay}
+          else:
+            - switch.turn_off: relay_${relay}
+      - lambda: "id(relay_${relay}_boot_done) = true;"

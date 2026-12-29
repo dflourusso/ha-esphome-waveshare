@@ -37,12 +37,34 @@ Active sensors, 5–36 V:
 
 Keep relay load terminals disconnected until the firmware is verified.
 
+Door contacts, wired presence sensors with a dry-contact relay, limit switches, and momentary push buttons all use the same **DIx + DGND** wiring.
+
+## Local modes
+
+Each input and each relay has a config select on the device page. The choice is stored on the board, survives reboot, and keeps working if Home Assistant is offline. Factory reset restores the defaults.
+
+**DI 1–8 Mode** (default **Sensor**):
+
+- **Sensor**: `DI n` is on while the contact is closed and off when it opens. The matching relay does not move. Use this for a door, presence sensor, or any maintained contact.
+- **Toggle**: a press of `DI n` inverts `Relay n` on the board. Release does nothing to the relay. `DI n` still follows the contact in Home Assistant. Use this for a momentary push button.
+
+Do not set a door or presence sensor to **Toggle**. Each open or close would invert the relay.
+
+**Relay 1–8 Power-on** (default **Always Off**):
+
+- **Always Off**: after power loss or restart the relay starts off. Use this for a pump, contactor, heater, or any load that must not restart by itself.
+- **Restore**: after power loss or restart the relay returns to its last state. Use this for a light.
+
+Home Assistant can still turn every relay on and off in either mode.
+
 ## Home Assistant entities
 
 | Entity | Purpose |
 |--------|---------|
-| Relay 1–8 | Relay outputs, restored **off** at boot |
+| Relay 1–8 | Relay outputs |
+| Relay 1–8 Power-on | Boot state: **Always Off** or **Restore** |
 | DI 1–8 | Digital inputs |
+| DI 1–8 Mode | **Sensor** or **Toggle** of the matching relay |
 | Status | Connected to Home Assistant |
 | IP Address / MAC Address / DNS Address | Ethernet diagnostics |
 | Internal Temperature | ESP32-S3 chip temperature |
@@ -98,7 +120,7 @@ Each board gets a unique hostname (`dfltech-8di-8ro-aabbcc`) from its MAC addres
 2. Keep the same factory firmware, or flash the same `factory.bin` again.
 3. Connect Ethernet/PoE on the client network.
 4. Adopt the device in the client Home Assistant. That installation generates a new API key.
-5. Rename the device, relays, and inputs. Automations stay in the client Home Assistant.
+5. Rename the device, relays, and inputs. Set **DI n Mode** and **Relay n Power-on** for the real loads. Automations stay in the client Home Assistant.
 
 The firmware stays generic. Do not copy YAML per client.
 
@@ -156,5 +178,9 @@ Docker cannot pass USB serial reliably on macOS. Compile in Docker, then flash v
 **Device does not appear in Home Assistant** — Confirm Ethernet link LEDs, DHCP, and that Home Assistant is 2026.8 or newer. The hostname is `dfltech-8di-8ro-XXXXXX.local`.
 
 **Input does not turn on** — Jumper `DIx` to `DGND`. Do not use input `COM` for dry contacts.
+
+**Button does not toggle the relay** — Set **DI n Mode** to **Toggle**. The default is **Sensor**, which only reports the contact.
+
+**Relay does not come back after power loss** — Set **Relay n Power-on** to **Restore**. The default is **Always Off**.
 
 **OTA check fails** — Ensure GitHub Pages is deployed after a release and the device can reach the internet.

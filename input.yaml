@@ -1,6 +1,19 @@
 # One isolated dry-contact input. Include via packages with vars:
 #   input (string "1"…"8"), pin (e.g. GPIO4)
 # Dry contact closes DIx to DGND. Leave the input COM terminal unused.
+# DI ${input} Mode: Sensor reports the contact; Toggle also inverts Relay ${input}.
+
+select:
+  - platform: template
+    id: di_${input}_mode
+    name: "DI ${input} Mode"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - Sensor
+      - Toggle
+    initial_option: Sensor
 
 binary_sensor:
   - platform: gpio
@@ -12,3 +25,11 @@ binary_sensor:
       inverted: true
     filters:
       - delayed_on_off: 10ms
+    on_press:
+      - if:
+          condition:
+            select.is:
+              id: di_${input}_mode
+              options: Toggle
+          then:
+            - switch.toggle: relay_${input}
