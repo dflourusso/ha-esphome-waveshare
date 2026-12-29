@@ -43,12 +43,12 @@ Door contacts, wired presence sensors with a dry-contact relay, limit switches, 
 
 Each input and each relay has a config select on the device page. The choice is stored on the board, survives reboot, and keeps working if Home Assistant is offline. Factory reset restores the defaults.
 
-**DI 1–8 Mode** (default **Sensor**):
+**DI 1–8 Mode** (default **Toggle**):
 
-- **Sensor**: `DI n` is on while the contact is closed and off when it opens. The matching relay does not move. Use this for a door, presence sensor, or any maintained contact.
 - **Toggle**: a press of `DI n` inverts `Relay n` on the board. Release does nothing to the relay. `DI n` still follows the contact in Home Assistant. Use this for a momentary push button.
+- **Sensor**: `DI n` is on while the contact is closed and off when it opens. The matching relay does not move. Use this for a door, presence sensor, or any maintained contact.
 
-Do not set a door or presence sensor to **Toggle**. Each open or close would invert the relay.
+Do not leave a door or presence sensor on **Toggle**. Each open or close would invert the relay.
 
 **Relay 1–8 Power-on** (default **Always Off**):
 
@@ -64,7 +64,7 @@ Home Assistant can still turn every relay on and off in either mode.
 | Relay 1–8 | Relay outputs |
 | Relay 1–8 Power-on | Boot state: **Always Off** or **Restore** |
 | DI 1–8 | Digital inputs |
-| DI 1–8 Mode | **Sensor** or **Toggle** of the matching relay |
+| DI 1–8 Mode | **Toggle** or **Sensor** of the matching relay |
 | Status | Connected to Home Assistant |
 | IP Address / MAC Address / DNS Address | Ethernet diagnostics |
 | Internal Temperature | ESP32-S3 chip temperature |
@@ -179,7 +179,7 @@ Docker cannot pass USB serial reliably on macOS. Compile in Docker, then flash v
 
 **Input does not turn on** — Jumper `DIx` to `DGND`. Do not use input `COM` for dry contacts.
 
-**Button does not toggle the relay** — Set **DI n Mode** to **Toggle**. The default is **Sensor**, which only reports the contact.
+**Button does not toggle the relay** — Set **DI n Mode** to **Toggle**. After a firmware update, a board that already saved **Sensor** keeps that choice until you change it or factory-reset.
 
 **Relay does not come back after power loss** — Set **Relay n Power-on** to **Restore**. The default is **Always Off**.
 

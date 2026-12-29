@@ -11,9 +11,9 @@ select:
     optimistic: true
     restore_value: true
     options:
-      - Sensor
       - Toggle
-    initial_option: Sensor
+      - Sensor
+    initial_option: Toggle
 
 binary_sensor:
   - platform: gpio

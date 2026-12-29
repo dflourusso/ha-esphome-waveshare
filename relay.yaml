@@ -44,7 +44,9 @@ switch:
             - globals.set:
                 id: relay_${relay}_last_on
                 value: "true"
-            - lambda: global_preferences->sync();
+            - lambda: |-
+                relay_${relay}_last_on->update();
+                global_preferences->sync();
     on_turn_off:
       - if:
           condition:
@@ -53,7 +55,9 @@ switch:
             - globals.set:
                 id: relay_${relay}_last_on
                 value: "false"
-            - lambda: global_preferences->sync();
+            - lambda: |-
+                relay_${relay}_last_on->update();
+                global_preferences->sync();
 
 esphome:
   on_boot:
